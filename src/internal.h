@@ -54,6 +54,7 @@ typedef struct Dav1dTask Dav1dTask;
 #include "src/mc.h"
 #include "src/msac.h"
 #include "src/pal.h"
+#include "dav1d/compression_data.h"
 #include "src/picture.h"
 #include "src/recon.h"
 #include "src/refmvs.h"
@@ -190,6 +191,7 @@ struct Dav1dContext {
     enum Dav1dInloopFilterType inloop_filters;
     enum Dav1dDecodeFrameType decode_frame_type;
     int export_motion_vectors;
+    int export_compression_data;
     int drain;
     enum PictureFlags frame_flags;
     enum Dav1dEventFlags event_flags;
@@ -226,6 +228,15 @@ struct Dav1dFrameContext {
     Dav1dRef *motion_vectors_grid_ref;
     Dav1dMotionVector *motion_vectors_grid;
     size_t motion_vectors_grid_len;
+    pthread_mutex_t compression_data_lock;
+    int compression_data_lock_inited;
+    Dav1dCompressionBlock *compression_blocks;
+    Dav1dCompressionPartition *compression_partitions;
+    Dav1dCompressionTransform *compression_transforms;
+    size_t n_compression_blocks, cap_compression_blocks;
+    size_t n_compression_partitions, cap_compression_partitions;
+    size_t n_compression_transforms, cap_compression_transforms;
+    int compression_data_error;
     Dav1dRef *ref_mvs_ref[7];
     Dav1dRef *cur_segmap_ref, *prev_segmap_ref;
     uint8_t *cur_segmap;

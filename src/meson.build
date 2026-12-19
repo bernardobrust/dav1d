@@ -43,6 +43,7 @@ libdav1d_sources = files(
     'mem.c',
     'msac.c',
     'motion_vectors.c',
+    'compression_data.c',
     'obu.c',
     'pal.c',
     'picture.c',

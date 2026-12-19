@@ -24,6 +24,7 @@
 
 dav1d_api_headers = [
     'common.h',
+    'compression_data.h',
     'data.h',
     'dav1d.h',
     'headers.h',

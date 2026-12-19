@@ -38,6 +38,7 @@
 #include "common.h"
 #include "headers.h"
 #include "motion_vectors.h"
+#include "compression_data.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -104,6 +105,9 @@ typedef struct Dav1dPicture {
     const Dav1dMotionVector *motion_vectors;
     size_t n_motion_vectors;
 
+    /** Optional block, transform, partition, and global motion export. */
+    const Dav1dCompressionData *compression_data;
+
     uintptr_t reserved[2]; ///< reserved for future use
 
     struct Dav1dRef *frame_hdr_ref; ///< Dav1dFrameHeader allocation origin
@@ -112,6 +116,7 @@ typedef struct Dav1dPicture {
     struct Dav1dRef *mastering_display_ref; ///< Dav1dMasteringDisplay allocation origin
     struct Dav1dRef *itut_t35_ref; ///< Dav1dITUTT35 allocation origin
     struct Dav1dRef *motion_vectors_ref; ///< Dav1dMotionVector allocation origin
+    struct Dav1dRef *compression_data_ref; ///< Dav1dCompressionData allocation origin
     uintptr_t reserved_ref[3]; ///< reserved for future use
     struct Dav1dRef *ref; ///< Frame data allocation origin
 

@@ -49,6 +49,7 @@
 #include "src/filmgrain.h"
 #include "src/log.h"
 #include "src/motion_vectors.h"
+#include "src/compression_data.h"
 #include "src/qm.h"
 #include "src/recon.h"
 #include "src/ref.h"
@@ -2065,8 +2066,10 @@ static int decode_b(Dav1dTaskContext *const t,
         }
     }
 
-    if (t->frame_thread.pass != 2)
+    if (t->frame_thread.pass != 2) {
         dav1d_motion_vectors_capture(t, b, bw4, bh4, w4, h4);
+        dav1d_compression_capture_block(t, b, w4, h4, bp, bl);
+    }
 
     return 0;
 }
@@ -2135,6 +2138,8 @@ static int decode_sb(Dav1dTaskContext *const t, const enum BlockLevel bl,
 
     if (!have_h_split && !have_v_split) {
         assert(bl < BL_8X8);
+        if (t->frame_thread.pass != 2)
+            dav1d_compression_capture_partition(t, bl, PARTITION_SPLIT, 1);
         return decode_sb(t, bl + 1, INTRA_EDGE_SPLIT(node, 0));
     }
 
@@ -2170,6 +2175,8 @@ static int decode_sb(Dav1dTaskContext *const t, const enum BlockLevel bl,
                        ts->msac.rng);
         }
         const uint8_t *const b = dav1d_block_sizes[bl][bp];
+        if (t->frame_thread.pass != 2)
+            dav1d_compression_capture_partition(t, bl, bp, 0);
 
         switch (bp) {
         case PARTITION_NONE:
@@ -2354,6 +2361,8 @@ static int decode_sb(Dav1dTaskContext *const t, const enum BlockLevel bl,
                          PARTITION_H, node->h[0]))
                 return -1;
         }
+        if (t->frame_thread.pass != 2)
+            dav1d_compression_capture_partition(t, bl, bp, 0);
     } else {
         assert(have_v_split);
         unsigned is_split;
@@ -2384,6 +2393,8 @@ static int decode_sb(Dav1dTaskContext *const t, const enum BlockLevel bl,
                          PARTITION_V, node->v[0]))
                 return -1;
         }
+        if (t->frame_thread.pass != 2)
+            dav1d_compression_capture_partition(t, bl, bp, 0);
     }
 
     if (t->frame_thread.pass != 2 && (bp != PARTITION_SPLIT || bl == BL_8X8)) {
@@ -3253,8 +3264,10 @@ error:
 void dav1d_decode_frame_exit(Dav1dFrameContext *const f, int retval) {
     const Dav1dContext *const c = f->c;
 
-    if (!retval)
+    if (!retval) {
         retval = dav1d_motion_vectors_finalize(f);
+        if (!retval) retval = dav1d_compression_data_finalize(f);
+    }
 
     if (f->sr_cur.p.data[0])
         atomic_init(&f->task_thread.error, 0);
@@ -3289,6 +3302,7 @@ void dav1d_decode_frame_exit(Dav1dFrameContext *const f, int retval) {
     dav1d_ref_dec(&f->prev_segmap_ref);
     dav1d_ref_dec(&f->mvs_ref);
     dav1d_motion_vectors_unref(f);
+    dav1d_compression_data_unref(f);
     dav1d_ref_dec(&f->seq_hdr_ref);
     dav1d_ref_dec(&f->frame_hdr_ref);
 
@@ -3577,6 +3591,8 @@ int dav1d_submit_frame(Dav1dContext *const c) {
     f->bitdepth_max = (1 << f->cur.p.bpc) - 1;
     res = dav1d_motion_vectors_alloc(f);
     if (res < 0) goto error;
+    res = dav1d_compression_data_alloc(f);
+    if (res < 0) goto error;
     atomic_init(&f->task_thread.error, 0);
     const int uses_2pass = c->n_fc > 1;
     const int cols = f->frame_hdr->tiling.cols;
@@ -3749,6 +3765,7 @@ error:
     dav1d_thread_picture_unref(&f->sr_cur);
     dav1d_ref_dec(&f->mvs_ref);
     dav1d_motion_vectors_unref(f);
+    dav1d_compression_data_unref(f);
     dav1d_ref_dec(&f->seq_hdr_ref);
     dav1d_ref_dec(&f->frame_hdr_ref);
     dav1d_data_props_copy(&c->cached_error_props, &c->in.m);

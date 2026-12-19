@@ -96,6 +96,7 @@ typedef struct Dav1dSettings {
     enum Dav1dDecodeFrameType decode_frame_type; ///< frame types to decode (default
                                                  ///< DAV1D_DECODEFRAMETYPE_ALL)
     uint8_t export_motion_vectors; ///< export per-leaf-block motion vectors (default 0)
+    uint8_t export_compression_data; ///< export AV1 block and transform data (default 0)
     uint8_t reserved[15]; ///< reserved for future use
 } Dav1dSettings;
 

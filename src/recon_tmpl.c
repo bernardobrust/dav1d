@@ -42,6 +42,7 @@
 #include "src/lf_apply.h"
 #include "src/lr_apply.h"
 #include "src/recon.h"
+#include "src/compression_data.h"
 #include "src/scan.h"
 #include "src/tables.h"
 #include "src/wedge.h"
@@ -345,6 +346,7 @@ static int decode_coefs(Dav1dTaskContext *const t,
     if (all_skip) {
         *res_ctx = 0x40;
         *txtp = lossless * WHT_WHT; /* lossless ? WHT_WHT : DCT_DCT */
+        dav1d_compression_capture_transform(t, b, plane, tx, *txtp, 1);
         return -1;
     }
 
@@ -399,6 +401,8 @@ static int decode_coefs(Dav1dTaskContext *const t,
                        tx, t_dim->min, idx, *txtp, ts->msac.rng);
         }
     }
+
+    dav1d_compression_capture_transform(t, b, plane, tx, *txtp, 0);
 
     // find end-of-block (eob)
     int eob;

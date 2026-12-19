@@ -89,6 +89,7 @@ COLD void dav1d_default_settings(Dav1dSettings *const s) {
     s->inloop_filters = DAV1D_INLOOPFILTER_ALL;
     s->decode_frame_type = DAV1D_DECODEFRAMETYPE_ALL;
     s->export_motion_vectors = 0;
+    s->export_compression_data = 0;
 }
 
 static void close_internal(Dav1dContext **const c_out, int flush);
@@ -182,6 +183,7 @@ COLD int dav1d_open(Dav1dContext **const c_out, const Dav1dSettings *const s) {
     c->inloop_filters = s->inloop_filters;
     c->decode_frame_type = s->decode_frame_type;
     c->export_motion_vectors = s->export_motion_vectors;
+    c->export_compression_data = s->export_compression_data;
 
     dav1d_data_props_set_defaults(&c->cached_error_props);
 
@@ -256,6 +258,10 @@ COLD int dav1d_open(Dav1dContext **const c_out, const Dav1dSettings *const s) {
     }
     for (unsigned n = 0; n < c->n_fc; n++) {
         Dav1dFrameContext *const f = &c->fc[n];
+        if (c->export_compression_data) {
+            if (pthread_mutex_init(&f->compression_data_lock, NULL)) goto error;
+            f->compression_data_lock_inited = 1;
+        }
         if (c->n_tc > 1) {
             if (pthread_mutex_init(&f->task_thread.lock, NULL)) goto error;
             if (pthread_cond_init(&f->task_thread.cond, NULL)) {
@@ -643,6 +649,12 @@ static COLD void close_internal(Dav1dContext **const c_out, int flush) {
 
     for (unsigned n = 0; c->fc && n < c->n_fc; n++) {
         Dav1dFrameContext *const f = &c->fc[n];
+
+        dav1d_free(f->compression_blocks);
+        dav1d_free(f->compression_partitions);
+        dav1d_free(f->compression_transforms);
+        if (f->compression_data_lock_inited)
+            pthread_mutex_destroy(&f->compression_data_lock);
 
         // clean-up threading stuff
         if (c->n_fc > 1) {

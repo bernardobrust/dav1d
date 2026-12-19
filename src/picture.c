@@ -43,6 +43,7 @@
 #include "src/internal.h"
 #include "src/log.h"
 #include "src/motion_vectors.h"
+#include "src/compression_data.h"
 #include "src/picture.h"
 #include "src/ref.h"
 #include "src/thread.h"
@@ -248,6 +249,9 @@ int dav1d_picture_alloc_copy(Dav1dContext *const c, Dav1dPicture *const dst, con
                              &src->m);
     dav1d_picture_set_motion_vectors(dst, (Dav1dMotionVector *) src->motion_vectors,
                                      src->motion_vectors_ref, src->n_motion_vectors);
+    dav1d_picture_set_compression_data(dst,
+                                      (Dav1dCompressionData *)src->compression_data,
+                                      src->compression_data_ref);
 
     return 0;
 }
@@ -268,6 +272,7 @@ void dav1d_picture_ref(Dav1dPicture *const dst, const Dav1dPicture *const src) {
     if (src->mastering_display_ref) dav1d_ref_inc(src->mastering_display_ref);
     if (src->itut_t35_ref) dav1d_ref_inc(src->itut_t35_ref);
     if (src->motion_vectors_ref) dav1d_ref_inc(src->motion_vectors_ref);
+    if (src->compression_data_ref) dav1d_ref_inc(src->compression_data_ref);
     *dst = *src;
 }
 
@@ -318,6 +323,7 @@ void dav1d_picture_unref_internal(Dav1dPicture *const p) {
     dav1d_ref_dec(&p->mastering_display_ref);
     dav1d_ref_dec(&p->itut_t35_ref);
     dav1d_ref_dec(&p->motion_vectors_ref);
+    dav1d_ref_dec(&p->compression_data_ref);
     memset(p, 0, sizeof(*p));
     dav1d_data_props_set_defaults(&p->m);
 }
